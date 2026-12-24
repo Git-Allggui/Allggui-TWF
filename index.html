@@ -22,7 +22,8 @@
       border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 1.05rem;
       border: none; cursor: pointer; transition: transform 0.15s, filter 0.15s;
     }
-    .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-builder { background: #38bdf8; color: #0f172a; }
     .btn-notes { background: #818cf8; color: #0f172a; }
     .btn-arena { background: #22c55e; color: #0f172a; margin-top: 10px; margin-bottom: 8px; }
@@ -33,10 +34,10 @@
     }
     .status-line {
       font-size: 0.85rem; font-weight: 600; margin-bottom: 10px;
-      color: #cbd5e1; display: flex; align-items: center; gap: 8px;
+      color: #cbd5e1; display: flex; align-items: center; gap: 8px; word-break: break-word;
     }
     .dot {
-      width: 10px; height: 10px; border-radius: 50%; background: #64748b; display: inline-block;
+      width: 10px; height: 10px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0;
     }
     .dot.online { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
     .dot.offline { background: #ef4444; }
@@ -82,26 +83,34 @@
         <input type="text" id="radminIp" placeholder="Ex: 26.145.82.10" />
       </details>
 
-      <a href="http://localhost:8000" target="_blank" class="btn btn-local">
+      <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer" class="btn btn-local">
         🏠 Entrar como Host (Meu PC — localhost:8000)
       </a>
     </div>
 
     <div class="note">
-      * Para abrir a sala, o host só precisa rodar o <b>Iniciar-Host-TWF.bat</b>.
+      * Para abrir a sala, o host só precisa rodar o atalho <b>Ligar-Host</b>.
     </div>
   </div>
 
   <script>
-    const BUILDER_URL = './Allggui-DexBuilder/custom-builder.html';
-    const NOTES_URL = './Allggui-DexBuilder/battle-notes.html';
+    const BASE_DIR = new URL('.', window.location.href);
+    const BUILDER_URL = new URL('./Allggui-DexBuilder/custom-builder.html', BASE_DIR).href;
+    const NOTES_URL = new URL('./Allggui-DexBuilder/battle-notes.html', BASE_DIR).href;
     const LIVE_HOST_URL = 'https://twf-host-bridge.gsr-pessoal-ct.workers.dev/status';
 
     document.getElementById('linkBuilder').href = BUILDER_URL;
     document.getElementById('linkNotes').href = NOTES_URL;
 
+    const inputIp = document.getElementById('radminIp');
     const savedIp = localStorage.getItem('twf_radmin_ip');
-    if (savedIp) document.getElementById('radminIp').value = savedIp;
+    if (savedIp) inputIp.value = savedIp;
+
+    inputIp.addEventListener('change', () => {
+      const val = inputIp.value.trim();
+      if (val) localStorage.setItem('twf_radmin_ip', val);
+      else localStorage.removeItem('twf_radmin_ip');
+    });
 
     async function buscarHostAtivo() {
       const res = await fetch(`${LIVE_HOST_URL}?t=${Date.now()}`, { cache: 'no-store' });
@@ -116,7 +125,7 @@
         const data = await buscarHostAtivo();
         if (data.online && data.url) {
           dot.className = 'dot online';
-          text.textContent = 'Host online! Clique para entrar direto.';
+          text.textContent = `Host online (${data.url}). Clique para entrar direto.`;
         } else {
           dot.className = 'dot offline';
           text.textContent = 'Host offline no momento.';
@@ -129,7 +138,7 @@
 
     async function entrarArena() {
       const btn = document.getElementById('btnConvidado');
-      const manualVal = document.getElementById('radminIp').value.trim();
+      const manualVal = inputIp.value.trim();
 
       btn.disabled = true;
       btn.textContent = 'Conectando...';
@@ -142,22 +151,21 @@
         }
       } catch (err) {
         console.warn('Erro ao ler status do host:', err);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '⚔️ 2. Conectar como Convidado (Amigo)';
       }
 
       if (manualVal) {
         localStorage.setItem('twf_radmin_ip', manualVal);
-        const target = manualVal.startsWith('http') ? manualVal : `http://${manualVal}:8000`;
+        const target = /^https?:\/\//i.test(manualVal) ? manualVal : `http://${manualVal}:8000`;
         window.location.href = target;
-      } else {
-        alert('O host está offline no momento. Peça para ele rodar o Iniciar-Host-TWF.bat ou preencha um IP manual.');
+        return;
       }
+
+      btn.disabled = false;
+      btn.textContent = '⚔️ 2. Conectar como Convidado (Amigo)';
+      alert('O host está offline no momento. Peça para ele abrir o atalho Ligar-Host ou preencha um IP manual.');
     }
 
     atualizarStatus();
   </script>
 </body>
 </html>
-
