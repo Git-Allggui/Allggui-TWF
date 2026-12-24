@@ -77,3 +77,5 @@ pip-log.txt
 
 # Local host launcher (contains GITHUB_HOST_TOKEN)
 Ligar-Host.bat
+host-token.txt
+*.log
