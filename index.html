@@ -58,11 +58,11 @@
     <h1>⚡ Then We Fight</h1>
     <p>Simulador customizado com Status Base, Tipos, Habilidades e Golpes livres.</p>
 
-    <a href="custom-builder.html" class="btn btn-builder">
+    <a id="linkBuilder" href="./Allggui-DexBuilder/custom-builder.html" class="btn btn-builder">
       🛠️ 1. Montar Time (Custom Teambuilder)
     </a>
 
-    <a href="battle-notes.html" class="btn btn-notes">
+    <a id="linkNotes" href="./Allggui-DexBuilder/battle-notes.html" class="btn btn-notes">
       📝 Battle Notes
     </a>
 
@@ -88,18 +88,24 @@
     </div>
 
     <div class="note">
-      * Para abrir a sala, o host só precisa rodar o <b>Ligar-Host.bat</b>.
+      * Para abrir a sala, o host só precisa rodar o <b>Iniciar-Host-TWF.bat</b>.
     </div>
   </div>
 
   <script>
+    const BUILDER_URL = './Allggui-DexBuilder/custom-builder.html';
+    const NOTES_URL = './Allggui-DexBuilder/battle-notes.html';
     const LIVE_HOST_URL = 'https://twf-host-bridge.gsr-pessoal-ct.workers.dev/status';
+
+    document.getElementById('linkBuilder').href = BUILDER_URL;
+    document.getElementById('linkNotes').href = NOTES_URL;
+
     const savedIp = localStorage.getItem('twf_radmin_ip');
     if (savedIp) document.getElementById('radminIp').value = savedIp;
 
     async function buscarHostAtivo() {
       const res = await fetch(`${LIVE_HOST_URL}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error('Falha ao buscar live-host.json');
+      if (!res.ok) throw new Error('Falha ao buscar status do host');
       return await res.json();
     }
 
@@ -135,7 +141,7 @@
           return;
         }
       } catch (err) {
-        console.warn('Erro ao ler live-host.json:', err);
+        console.warn('Erro ao ler status do host:', err);
       } finally {
         btn.disabled = false;
         btn.textContent = '⚔️ 2. Conectar como Convidado (Amigo)';
@@ -146,7 +152,7 @@
         const target = manualVal.startsWith('http') ? manualVal : `http://${manualVal}:8000`;
         window.location.href = target;
       } else {
-        alert('O host está offline no momento. Peça para ele rodar o Ligar-Host.bat ou preencha um IP manual.');
+        alert('O host está offline no momento. Peça para ele rodar o Iniciar-Host-TWF.bat ou preencha um IP manual.');
       }
     }
 
@@ -154,3 +160,4 @@
   </script>
 </body>
 </html>
+
