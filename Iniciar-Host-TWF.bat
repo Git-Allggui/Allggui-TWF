@@ -4,6 +4,13 @@ cd /d "%~dp0"
 
 title Host TWF - Automatico
 
+netstat -ano | findstr /R /C:":8000 .*LISTENING" >nul 2>&1
+if %errorlevel%==0 (
+  echo [AVISO] O Host TWF ja esta rodando na porta 8000.
+  pause
+  exit /b 1
+)
+
 where node >nul 2>nul
 if errorlevel 1 (
   echo [ERRO] Node.js nao encontrado. Instale o Node.js 22.18.0+ e tente novamente.
