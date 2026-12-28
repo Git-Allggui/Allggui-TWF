@@ -59,6 +59,12 @@ for /f "tokens=*" %%t in ("%HOST_TOKEN%") do set "HOST_TOKEN=%%t"
 set "BRIDGE_URL=https://twf-host-bridge.gsr-pessoal-ct.workers.dev"
 set "TUNNEL_LOG=%TEMP%\twf-cloudflared-%RANDOM%.log"
 
+for /f "tokens=*" %%g in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString()"') do set "HOST_LEASE_ID=%%g"
+if not defined HOST_LEASE_ID set "HOST_LEASE_ID=%COMPUTERNAME%-%RANDOM%-%TIME%"
+
+set "FORCE_TAKEOVER=false"
+if /i "%TWF_FORCE_TAKEOVER%"=="1" set "FORCE_TAKEOVER=true"
+
 echo [1/3] Subindo servidor Showdown na porta 8000...
 start "TWF-Showdown" cmd /k "cd /d ""%~dp0"" && npm start"
 
@@ -78,13 +84,17 @@ for /l %%i in (1,1,40) do (
 )
 
 echo [AVISO] Nao consegui capturar o link trycloudflare.com. Veja a janela TWF-Cloudflared.
-pause
-exit /b 1
+goto :cleanup_offline
 
 :heartbeat_loop
 echo Link ativo: %TUNNEL_URL%
 :loop
-powershell -NoProfile -Command "$body = @{ url = '%TUNNEL_URL%' } | ConvertTo-Json; Invoke-RestMethod -Uri '%BRIDGE_URL%/host/heartbeat' -Method Post -Headers @{ Authorization = 'Bearer %HOST_TOKEN%' } -ContentType 'application/json' -Body $body | Out-Null"
+powershell -NoProfile -Command "$body = @{ url = '%TUNNEL_URL%'; host = $env:COMPUTERNAME; leaseId = '%HOST_LEASE_ID%'; force = [bool]::Parse('%FORCE_TAKEOVER%') } | ConvertTo-Json; try { Invoke-RestMethod -Uri '%BRIDGE_URL%/host/heartbeat' -Method Post -Headers @{ Authorization = 'Bearer %HOST_TOKEN%' } -ContentType 'application/json' -Body $body -TimeoutSec 15 | Out-Null; exit 0 } catch { if ($_.Exception.Response -and $_.Exception.Response.StatusCode.value__ -eq 409) { exit 49 } else { exit 1 } }"
+if %errorlevel%==49 (
+  echo [%TIME%] [BLOQUEADO] Ja existe outro host ativo no Worker. Feche o host atual.
+  pause
+  exit /b 1
+)
 if errorlevel 1 (
   echo [%TIME%] Falha ao enviar heartbeat. Confira host-token.txt.
 ) else (
@@ -92,3 +102,9 @@ if errorlevel 1 (
 )
 timeout /t 60 /nobreak >nul
 goto :loop
+
+:cleanup_offline
+echo Encerrando e avisando o Worker que o host ficou offline...
+powershell -NoProfile -Command "$body = @{ leaseId = '%HOST_LEASE_ID%'; force = $false } | ConvertTo-Json; try { Invoke-RestMethod -Uri '%BRIDGE_URL%/host/offline' -Method Post -Headers @{ Authorization = 'Bearer %HOST_TOKEN%' } -ContentType 'application/json' -Body $body -TimeoutSec 10 | Out-Null } catch {}"
+pause
+exit /b 1
