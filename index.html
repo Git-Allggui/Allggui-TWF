@@ -145,7 +145,7 @@
       try {
         const data = await buscarHostAtivo();
         if (data.online && data.url) {
-          window.location.href = data.url;
+          window.location.assign(data.url);
           return;
         }
       } catch (err) {
@@ -155,7 +155,7 @@
       if (manualVal) {
         localStorage.setItem('twf_radmin_ip', manualVal);
         const target = /^https?:\/\//i.test(manualVal) ? manualVal : `http://${manualVal}:8000`;
-        window.location.href = target;
+        window.location.assign(target);
         return;
       }
 
@@ -165,6 +165,7 @@
     }
 
     atualizarStatus();
+    setInterval(atualizarStatus, 15000);
   </script>
 </body>
 </html>
